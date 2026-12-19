@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ksp-debug-bridge": {
+      "command": "python",
+      "args": ["-I", "C:\\path\\to\\ksp-debug-bridge\\tools\\kspmcp.py"],
+      "env": { "KSP_GAME_DIR": "D:\\Games\\Kerbal Space Program" }
+    }
+  }
+}
