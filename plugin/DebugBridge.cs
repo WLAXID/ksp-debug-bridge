@@ -367,6 +367,7 @@ namespace DebugBridge
                 case "get": r.Done(Ok("\"value\":" + Q(GetMember(a[1])))); return;
                 case "set": SetMember(a[1], a[2]); r.Done(Ok("\"value\":" + Q(GetMember(a[1])))); return;
                 case "find": r.Done(Ok("\"objects\":" + FindObjects(a[1]))); return;
+                case "look": r.Done(Ok("\"objects\":" + Look(a))); return;
                 case "log": Debug.Log("[DebugBridge] " + (a.Length > 1 ? a[1] : "")); r.Done(Ok("")); return;
                 case "quit": r.Done(Ok("")); Application.Quit(); return;
                 default: r.Done(Err("неизвестная команда: " + cmd)); return;
@@ -853,6 +854,82 @@ namespace DebugBridge
             Type t = last is FieldInfo ? ((FieldInfo)last).FieldType : ((PropertyInfo)last).PropertyType;
             object v = t.IsEnum ? Enum.Parse(t, val, true) : Convert.ChangeType(val, t, Inv);
             if (last is FieldInfo) ((FieldInfo)last).SetValue(owner, v); else ((PropertyInfo)last).SetValue(owner, v, null);
+        }
+
+        // look [N] [x0 y0 x1 y1] [min_px] - renderers currently in view of the cameras, largest on screen first.
+        // The rectangle is in screen pixels, (0,0) is the top-left corner. For each hit: hierarchy path, layer, camera,
+        // distance (m), screen box, bounds size, mesh, shader, texture and the assemblies (DLLs) of components up the
+        // parent chain - these show which mod owns the object.
+        static string Look(string[] a)
+        {
+            int limit = a.Length > 1 ? int.Parse(a[1], Inv) : 25;
+            bool rect = a.Length > 5;
+            float x0 = 0, y0 = 0, x1 = Screen.width, y1 = Screen.height;
+            if (rect) { x0 = F(a[2]); y0 = F(a[3]); x1 = F(a[4]); y1 = F(a[5]); }
+            float minPix = a.Length > 6 ? F(a[6]) : 2f;
+            var hits = new List<KeyValuePair<float, string>>();
+            var cams = new List<Camera>();
+            foreach (Camera c in Camera.allCameras) if (c.enabled && c.targetTexture == null) cams.Add(c);
+            foreach (Renderer rd in UnityEngine.Object.FindObjectsOfType<Renderer>())
+            {
+                if (!rd.enabled || !rd.gameObject.activeInHierarchy) continue;
+                if (rd is ParticleSystemRenderer || rd is TrailRenderer || rd is LineRenderer) continue;
+                Bounds bb = rd.bounds;
+                foreach (Camera c in cams)
+                {
+                    if ((c.cullingMask & (1 << rd.gameObject.layer)) == 0) continue;
+                    if (!GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(c), bb)) continue;
+                    // screen box from the 8 corners of the bounds
+                    float sx0 = float.MaxValue, sy0 = float.MaxValue, sx1 = float.MinValue, sy1 = float.MinValue; bool front = false;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 p = bb.center + Vector3.Scale(bb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                        Vector3 s = c.WorldToScreenPoint(p);
+                        if (s.z <= 0) continue;
+                        front = true;
+                        float y = Screen.height - s.y;
+                        sx0 = Math.Min(sx0, s.x); sx1 = Math.Max(sx1, s.x); sy0 = Math.Min(sy0, y); sy1 = Math.Max(sy1, y);
+                    }
+                    if (!front) continue;
+                    sx0 = Math.Max(sx0, 0); sy0 = Math.Max(sy0, 0); sx1 = Math.Min(sx1, Screen.width); sy1 = Math.Min(sy1, Screen.height);
+                    if (sx1 - sx0 < minPix || sy1 - sy0 < minPix) continue;
+                    if (rect && (sx1 < x0 || sx0 > x1 || sy1 < y0 || sy0 > y1)) continue;
+                    float area = (sx1 - sx0) * (sy1 - sy0);
+                    string mesh = "";
+                    var mf = rd.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) mesh = mf.sharedMesh.name;
+                    else if (rd is SkinnedMeshRenderer && ((SkinnedMeshRenderer)rd).sharedMesh != null) mesh = ((SkinnedMeshRenderer)rd).sharedMesh.name;
+                    Material m = rd.sharedMaterial;
+                    string tex = "";
+                    try { if (m != null && m.HasProperty("_MainTex") && m.mainTexture != null) tex = m.mainTexture.name; } catch { }
+                    // path and assemblies up the parent chain
+                    var path = new List<string>(); var asm = new HashSet<string>();
+                    for (Transform t = rd.transform; t != null; t = t.parent)
+                    {
+                        path.Insert(0, t.name);
+                        foreach (Component comp in t.GetComponents<Component>())
+                        {
+                            if (comp == null) continue;
+                            string an = comp.GetType().Assembly.GetName().Name;
+                            if (an.StartsWith("UnityEngine") || an == "Assembly-CSharp" || an == "mscorlib") continue;
+                            asm.Add(an + ":" + comp.GetType().Name);
+                        }
+                    }
+                    if (path.Count > 7) path.RemoveRange(1, path.Count - 6);
+                    string j = "{\"path\":" + Q(string.Join("/", path.ToArray())) + ",\"layer\":" + rd.gameObject.layer
+                        + ",\"cam\":" + Q(c.name) + ",\"dist\":" + Vector3.Distance(c.transform.position, bb.center).ToString("0", Inv)
+                        + ",\"screen\":[" + sx0.ToString("0", Inv) + "," + sy0.ToString("0", Inv) + "," + sx1.ToString("0", Inv) + "," + sy1.ToString("0", Inv) + "]"
+                        + ",\"size\":" + bb.size.magnitude.ToString("0.#", Inv)
+                        + ",\"mesh\":" + Q(mesh) + ",\"shader\":" + Q(m != null && m.shader != null ? m.shader.name : "") + ",\"tex\":" + Q(tex)
+                        + ",\"asm\":" + Q(string.Join(" ", new List<string>(asm).ToArray())) + "}";
+                    hits.Add(new KeyValuePair<float, string>(area, j));
+                    break;
+                }
+            }
+            hits.Sort((p, q) => q.Key.CompareTo(p.Key));
+            var b = new StringBuilder("[");
+            for (int i = 0; i < hits.Count && i < limit; i++) b.Append(i == 0 ? "" : ",").Append(hits[i].Value);
+            return b.Append("]").ToString();
         }
 
         static string FindObjects(string typeName)

@@ -67,7 +67,7 @@ COMMANDS_HELP = (
     "(dist, pitch, hdg, fov, mode, map, ui, part <часть имени>|root), cameras, camset, deploy [off], nodes [подстрока], "
     "check [допуск_м] (все ли детали соединены, зазоры между узлами — в ангаре или в полёте), "
     "editor load|save <файл> / editor parts / editor cam <поле> <значение>, obj <Тип> [поле [значение]], "
-    "mj dump|get|set|enable|call|modules …, get/set <Тип.статическое_поле> [значение], find <Тип>, log <текст>, "
+    "mj dump|get|set|enable|call|modules …, get/set <Тип.статическое_поле> [значение], find <Тип>, look [N] [x0 y0 x1 y1] [мин_пикс] (что видит камера: путь, сетка, шейдер, DLL-владелец; прямоугольник в пикселях экрана), log <текст>, "
     "dumptex, rec. Снимок кадра — отдельный инструмент ksp_shot, выход из игры — ksp_quit."
 )
 

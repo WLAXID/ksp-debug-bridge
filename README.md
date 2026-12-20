@@ -47,7 +47,7 @@ Tools: `ksp_status`, `ksp_command` (any bridge command), `ksp_run` (a sequence o
 
 ## Bridge commands
 
-`ping`, `status`, `newgame <save> [force]`, `loadsave <save>`, `scene <name>`, `launch <file.craft> [LaunchPad|Runway]`, `telemetry`, `parts`, `stage`, `throttle <0..1>`, `ctl <axis> <value>`, `group <name> [on|off]`, `sasmode <mode>`, `warp`, `physwarp`, `revert`, `orbit <km>`, `spin`, `eva`, `switch`, `camera …`, `cameras`, `camset`, `deploy [off]`, `nodes`, `check [tolerance_m]`, `editor load|save|parts|cam`, `obj`, `mj …`, `get`/`set <Type.staticField>`, `find`, `log`, `shot <path> [png]`, `dumptex`, `rec`, `quit`.
+`ping`, `status`, `newgame <save> [force]`, `loadsave <save>`, `scene <name>`, `launch <file.craft> [LaunchPad|Runway]`, `telemetry`, `parts`, `stage`, `throttle <0..1>`, `ctl <axis> <value>`, `group <name> [on|off]`, `sasmode <mode>`, `warp`, `physwarp`, `revert`, `orbit <km>`, `spin`, `eva`, `switch`, `camera …`, `cameras`, `camset`, `deploy [off]`, `nodes`, `check [tolerance_m]`, `editor load|save|parts|cam`, `obj`, `mj …`, `get`/`set <Type.staticField>`, `find`, `look [N] [x0 y0 x1 y1] [min_px]` (what the cameras render: hierarchy path, mesh, shader, texture, owning mod DLL, distance, screen rect), `log`, `shot <path> [png]`, `dumptex`, `rec`, `quit`.
 
 `newgame` creates a sandbox save and refuses to overwrite an existing one unless you add `force`.
 

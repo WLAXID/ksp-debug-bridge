@@ -21,7 +21,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = Join-Path $here 'DebugBridge.dll'
 $refs = 'mscorlib', 'System', 'System.Core', 'Assembly-CSharp', 'Assembly-CSharp-firstpass', 'UnityEngine',
         'UnityEngine.CoreModule', 'UnityEngine.ImageConversionModule', 'UnityEngine.IMGUIModule', 'UnityEngine.PhysicsModule',
-        'UnityEngine.AnimationModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule'
+        'UnityEngine.AnimationModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule',
+        'UnityEngine.ParticleSystemModule'
 $cscArgs = @('-nologo', '-target:library', '-nostdlib+', '-noconfig', '-optimize+', '-langversion:7.3', "-out:$out")
 $cscArgs += $refs | ForEach-Object { '-r:' + (Join-Path $managed "$_.dll") }
 $cscArgs += Join-Path $here 'DebugBridge.cs'
