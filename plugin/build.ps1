@@ -25,7 +25,11 @@ $refs = 'mscorlib', 'System', 'System.Core', 'Assembly-CSharp', 'Assembly-CSharp
         'UnityEngine.ParticleSystemModule'
 $cscArgs = @('-nologo', '-target:library', '-nostdlib+', '-noconfig', '-optimize+', '-langversion:7.3', "-out:$out")
 $cscArgs += $refs | ForEach-Object { '-r:' + (Join-Path $managed "$_.dll") }
+$harmony = Join-Path $KspDir 'GameData\000_Harmony\0Harmony.dll'
+if (-not (Test-Path $harmony)) { throw "Harmony not found: $harmony (the prof command needs it)" }
+$cscArgs += "-r:$harmony"
 $cscArgs += Join-Path $here 'DebugBridge.cs'
+$cscArgs += Join-Path $here 'ModProf.cs'
 & $csc @cscArgs
 if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }
 Write-Host "Built: $out"

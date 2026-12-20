@@ -15,7 +15,7 @@ A small Kerbal Space Program 1.12 plugin that lets an external script — or an 
 | `tools/craftcheck.py` | Offline `.craft` checker: every part has a parent, everything is reachable from the root, node links are intact. |
 | `agents/ksp-pilot.md` | Optional Claude Code subagent that flies through the MCP tools. |
 
-Requirements: Windows, KSP 1.12.x (x64), Python 3.8+, Visual Studio or Build Tools (for `csc.exe`). MechJeb 2 is needed only for `ksp_ascent` and the `mj` command.
+Requirements: Windows, KSP 1.12.x (x64), Python 3.8+, Visual Studio or Build Tools (for `csc.exe`). MechJeb 2 is needed only for `ksp_ascent` and the `mj` command. Harmony (`GameData/000_Harmony`) is needed to build the plugin.
 
 ## Install
 
@@ -47,7 +47,7 @@ Tools: `ksp_status`, `ksp_command` (any bridge command), `ksp_run` (a sequence o
 
 ## Bridge commands
 
-`ping`, `status`, `newgame <save> [force]`, `loadsave <save>`, `scene <name>`, `launch <file.craft> [LaunchPad|Runway]`, `telemetry`, `parts`, `stage`, `throttle <0..1>`, `ctl <axis> <value>`, `group <name> [on|off]`, `sasmode <mode>`, `warp`, `physwarp`, `revert`, `orbit <km>`, `spin`, `eva`, `switch`, `camera …`, `cameras`, `camset`, `deploy [off]`, `nodes`, `check [tolerance_m]`, `editor load|save|parts|cam`, `obj`, `mj …`, `get`/`set <Type.staticField>`, `find`, `look [N] [x0 y0 x1 y1] [min_px]` (what the cameras render: hierarchy path, mesh, shader, texture, owning mod DLL, distance, screen rect), `log`, `shot <path> [png]`, `dumptex`, `rec`, `quit`.
+`ping`, `status`, `newgame <save> [force]`, `loadsave <save>`, `scene <name>`, `launch <file.craft> [LaunchPad|Runway]`, `telemetry`, `parts`, `stage`, `throttle <0..1>`, `ctl <axis> <value>`, `group <name> [on|off]`, `sasmode <mode>`, `warp`, `physwarp`, `revert`, `orbit <km>`, `spin`, `eva`, `switch`, `camera …`, `cameras`, `camset`, `deploy [off]`, `nodes`, `check [tolerance_m]`, `editor load|save|parts|cam`, `obj`, `mj …`, `get`/`set <Type.staticField>`, `find`, `look [N] [x0 y0 x1 y1] [min_px]` (what the cameras render: hierarchy path, mesh, shader, texture, owning mod DLL, distance, screen rect), `perf` (frame times, percentiles, GC and memory since the previous call), `prof start [mods]|report [N]|reset|stop` (per-mod profiler: self time of every Update/FixedUpdate/LateUpdate/OnGUI and mod coroutine, frame phases and per-camera render time; `stop` writes the full report to `GameData/zz_DebugBridge/PluginData`), `log`, `shot <path> [png]`, `dumptex`, `rec`, `quit`.
 
 `newgame` creates a sandbox save and refuses to overwrite an existing one unless you add `force`.
 

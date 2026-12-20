@@ -91,8 +91,15 @@ namespace DebugBridge
             }
         }
 
+        // perf: frame times since the previous perf call (ms), for profiling while playing
+        readonly List<float> perfFrames = new List<float>(4096);
+        int perfGc0 = -1, perfGc1 = -1, perfGc2 = -1;
+        float perfSince;
+
         void Update()
         {
+            if (perfFrames.Count < 200000) perfFrames.Add(Time.unscaledDeltaTime * 1000f);
+            ModProf.Tick();
             while (true)
             {
                 Request req;
@@ -368,10 +375,38 @@ namespace DebugBridge
                 case "set": SetMember(a[1], a[2]); r.Done(Ok("\"value\":" + Q(GetMember(a[1])))); return;
                 case "find": r.Done(Ok("\"objects\":" + FindObjects(a[1]))); return;
                 case "look": r.Done(Ok("\"objects\":" + Look(a))); return;
+                case "perf": r.Done(Ok(Perf())); return;
+                case "prof": r.Done(Ok(ModProf.Cmd(this, a))); return;   // per-mod profiler, see ModProf.cs
                 case "log": Debug.Log("[DebugBridge] " + (a.Length > 1 ? a[1] : "")); r.Done(Ok("")); return;
                 case "quit": r.Done(Ok("")); Application.Quit(); return;
                 default: r.Done(Err("неизвестная команда: " + cmd)); return;
             }
+        }
+
+        string Perf()
+        {
+            var f = perfFrames.ToArray(); perfFrames.Clear();
+            Array.Sort(f);
+            int n = f.Length; double sum = 0; int over33 = 0, over50 = 0, over100 = 0; foreach (float x in f) { sum += x; if (x > 33.4f) over33++; if (x > 50f) over50++; if (x > 100f) over100++; }
+            Func<double, double> pct = q => n == 0 ? 0 : f[Math.Min(n - 1, (int)(q * n))];
+            int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+            var b = new StringBuilder();
+            b.Append("\"span\":" + N(Time.realtimeSinceStartup - perfSince)); perfSince = Time.realtimeSinceStartup;
+            b.Append(",\"frames\":" + n + ",\"avg\":" + N(n > 0 ? sum / n : 0) + ",\"p50\":" + N(pct(0.5)) + ",\"p95\":" + N(pct(0.95)) + ",\"p99\":" + N(pct(0.99)) + ",\"max\":" + N(n > 0 ? f[n - 1] : 0));
+            b.Append(",\"over33\":" + over33 + ",\"over50\":" + over50 + ",\"over100\":" + over100);
+            b.Append(",\"gc0\":" + (perfGc0 < 0 ? 0 : g0 - perfGc0) + ",\"gc1\":" + (perfGc1 < 0 ? 0 : g1 - perfGc1) + ",\"gc2\":" + (perfGc2 < 0 ? 0 : g2 - perfGc2));
+            perfGc0 = g0; perfGc1 = g1; perfGc2 = g2;
+            b.Append(",\"monoUsedMB\":" + N(UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0) + ",\"monoHeapMB\":" + N(UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() / 1048576.0));
+            b.Append(",\"gcHeapMB\":" + N(GC.GetTotalMemory(false) / 1048576.0) + ",\"unityAllocMB\":" + N(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576.0));
+            b.Append(",\"scene\":" + Q(HighLogic.LoadedScene.ToString()) + ",\"warp\":" + N(Time.timeScale));
+            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ready)
+            {
+                var v = FlightGlobals.ActiveVessel;
+                int loaded = 0, parts = 0; foreach (var lv in FlightGlobals.VesselsLoaded) { loaded++; parts += lv.parts.Count; }
+                b.Append(",\"vessel\":" + Q(v != null ? v.vesselName : null) + ",\"activeParts\":" + (v != null ? v.parts.Count : 0) + ",\"loadedVessels\":" + loaded + ",\"loadedParts\":" + parts + ",\"vessels\":" + FlightGlobals.Vessels.Count);
+                if (v != null) b.Append(",\"alt\":" + N(v.altitude) + ",\"situation\":" + Q(v.situation.ToString()) + ",\"packed\":" + B(v.packed));
+            }
+            return b.ToString();
         }
 
         string Status()
